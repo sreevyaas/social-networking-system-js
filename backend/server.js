@@ -36,6 +36,7 @@ function userDisplayName(user) {
 
 /* ========== AUTH ========== */
 
+
 app.post("/api/register", async (req, res) => {
   try {
     const { login, password } = req.body;

@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Login – LinkSphere</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="page-shell">
+    <div class="auth-layout">
+
+      <aside class="auth-visual">
+        <div>
+          <div class="brand-badge">
+            <span class="brand-dot"></span>
+            <span>LinkSphere</span>
+          </div>
+
+          <div class="auth-quote">
+            <h1>Manage your<br>connections.</h1>
+            <p>
+              “A social network isn’t about technology.<br>
+              It’s about people finding people who matter.”
+            </p>
+            <small>
+              LinkSphere – connect, share and explore your social graph.
+            </small>
+          </div>
+        </div>
+
+        <div class="mock-card">
+          <div class="mock-badge"></div>
+          <div>
+            <div class="mock-label">Live members</div>
+            <div class="mock-number" id="mockTotalMembers">0</div>
+          </div>
+        </div>
+      </aside>
+
+      <main class="auth-main">
+        <header class="auth-header">
+          <div><small>Welcome back 👋</small></div>
+          <button class="secondary-link" onclick="window.location.href='register.html'">
+            New here? Sign up
+          </button>
+        </header>
+
+        <section class="auth-card">
+          <h2>Sign in</h2>
+          <p class="auth-subtitle">
+            Enter your login ID and password to view your dashboard, friends and messages.
+          </p>
+
+          <form id="loginForm">
+            <div class="field-group">
+              <label class="field-label">Login ID</label>
+              <input id="login" class="input-field" type="text" placeholder="yourname123" required>
+            </div>
+
+            <div class="field-group">
+              <label class="field-label">Password</label>
+              <input id="password" class="input-field" type="password" placeholder="••••••••" required>
+            </div>
+
+            <div class="btn-row">
+              <button type="submit" class="primary-btn">
+                <span>Sign in</span> ➜
+              </button>
+              <button type="button" class="secondary-link">Forgot password?</button>
+            </div>
+          </form>
+
+          <p class="mini-text">
+            Don’t have an account? <a href="register.html">Create one</a>.
+          </p>
+        </section>
+      </main>
+
+    </div>
+  </div>
+
+  <script>
+    document.getElementById('loginForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const login = document.getElementById('login').value;
+      const password = document.getElementById('password').value;
+
+      const res = await fetch('/api/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ login, password })
+      });
+      const data = await res.json();
+      if (!data.success) {
+        alert(data.message || 'Login failed');
+        return;
+      }
+      const userId = data.userId;
+      if (!data.hasUsername) {
+        window.location.href = `create_username.html?userId=${userId}`;
+      } else {
+        window.location.href = `home.html?userId=${userId}`;
+      }
+    });
+
+    async function loadMockMembers() {
+      try {
+        const res = await fetch('/api/home?userId=0');
+        const data = await res.json();
+        if (data.total_members !== undefined) {
+          document.getElementById('mockTotalMembers').innerText =
+            data.total_members + ' members';
+        }
+      } catch (e) {}
+    }
+    loadMockMembers();
+  </script>
+</body>
+</html>

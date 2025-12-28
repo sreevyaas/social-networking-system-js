@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Register – LinkSphere</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="page-shell">
+    <div class="auth-layout">
+
+      <aside class="auth-visual">
+        <div>
+          <div class="brand-badge">
+            <span class="brand-dot"></span>
+            <span>LinkSphere</span>
+          </div>
+          <div class="auth-quote">
+            <h1>Start your<br>social graph.</h1>
+            <p>
+              “Every connection is a tiny bridge.<br>
+              Build enough bridges and you build a world.”
+            </p>
+            <small>Join LinkSphere and see who you’re connected to.</small>
+          </div>
+        </div>
+        <div class="mock-card">
+          <div class="mock-badge"></div>
+          <div>
+            <div class="mock-label">Quote of the day</div>
+            <div class="mock-number">Connect • Share • Grow</div>
+          </div>
+        </div>
+      </aside>
+
+      <main class="auth-main">
+        <header class="auth-header">
+          <div><small>Create your account</small></div>
+          <button class="secondary-link" onclick="window.location.href='login.html'">
+            Already have an account? Login
+          </button>
+        </header>
+
+        <section class="auth-card">
+          <h2>Sign up</h2>
+          <p class="auth-subtitle">
+            Use a simple login ID and password. You’ll choose a public username after your first login.
+          </p>
+
+          <form id="registerForm">
+            <div class="field-group">
+              <label class="field-label">Login ID (email / phone / roll no)</label>
+              <input id="login" class="input-field" type="text" placeholder="example123" required>
+            </div>
+
+            <div class="field-group">
+              <label class="field-label">Password</label>
+              <input id="password" class="input-field" type="password" placeholder="••••••••" required>
+            </div>
+
+            <div class="btn-row">
+              <button type="submit" class="primary-btn">Create account ➜</button>
+            </div>
+          </form>
+
+          <p class="mini-text">
+            By continuing, you agree this is a demo social networking project.
+          </p>
+        </section>
+      </main>
+
+    </div>
+  </div>
+
+  <script>
+    document.getElementById('registerForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const login = document.getElementById('login').value;
+      const password = document.getElementById('password').value;
+
+      const res = await fetch('/api/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ login, password })
+      });
+      const data = await res.json();
+      alert(data.message || JSON.stringify(data));
+      if (data.success) {
+        window.location.href = 'login.html';
+      }
+    });
+  </script>
+</body>
+</html>

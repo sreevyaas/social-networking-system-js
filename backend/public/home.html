@@ -1,0 +1,713 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Dashboard – LinkSphere</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="sidebar-brand">
+        <span class="brand-dot"></span>
+        <span class="sidebar-brand-title">LinkSphere</span>
+      </div>
+
+      <nav class="sidebar-nav">
+        <button class="nav-item active" data-section="dashboard">
+          <span class="icon"></span><span>Dashboard</span>
+        </button>
+        <button class="nav-item" id="messagesNav">
+          <span class="icon"></span><span>Messages</span>
+        </button>
+        <button class="nav-item" data-section="notifications">
+          <span class="icon"></span><span>Notifications</span>
+        </button>
+        <button class="nav-item" data-section="search">
+          <span class="icon"></span><span>Search</span>
+        </button>
+        <button class="nav-item" data-section="profile">
+          <span class="icon"></span><span>Your Profile</span>
+        </button>
+        <button class="nav-item" data-section="edit-profile">
+          <span class="icon"></span><span>Edit Profile</span>
+        </button>
+        <button class="nav-item" onclick="window.location.href='login.html'">
+          <span class="icon"></span><span>Logout</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        © LinkSphere • Demo project
+      </div>
+    </aside>
+
+    <main class="app-main">
+      <header class="topbar">
+        <div class="topbar-title">
+          <span class="brand-dot"></span>
+          <span>Dashboard</span>
+          <div class="chip" id="welcomeChip">Loading…</div>
+        </div>
+        <div class="chip">“Real networks are built one friend at a time.”</div>
+      </header>
+
+      <div class="dashboard-content">
+        <!-- DASHBOARD SECTION (VERTICAL STACK) -->
+        <section class="app-section active" id="section-dashboard">
+          <div class="dashboard-grid">
+
+            <div class="card">
+              <h3>Your friends</h3>
+              <p class="card-sub">People directly connected to you. Remove or inspect mutuals.</p>
+              <div id="friends" class="scroll-area horizontal"></div>
+            </div>
+
+            <div class="card">
+              <h3>Suggestions</h3>
+              <p class="card-sub">Friends of friends and people from your connected components.</p>
+              <div id="suggestions" class="scroll-area horizontal"></div>
+            </div>
+
+            <div class="card">
+              <h3>All members</h3>
+              <p class="card-sub">Everyone in LinkSphere. Send new requests.</p>
+              <div id="members" class="scroll-area members-list"></div>
+            </div>
+
+            <div class="card">
+              <h3>Profile snapshot</h3>
+              <p class="card-sub">Core stats of this login user, visualised.</p>
+              <div id="userSnapshot"></div>
+
+              <h3 style="margin-top:18px;">Group statistics</h3>
+              <p class="card-sub">How your social graph is partitioned into DSU components.</p>
+              <div id="groupStatsViz"></div>
+            </div>
+
+          </div>
+        </section>
+
+        <!-- NOTIFICATIONS SECTION -->
+        <section class="app-section" id="section-notifications">
+          <div class="card">
+            <h3>Notifications</h3>
+            <p class="card-sub">Incoming friend requests and recent activity.</p>
+            <div id="notifications" class="scroll-area"></div>
+          </div>
+        </section>
+
+        <!-- SEARCH SECTION -->
+        <section class="app-section" id="section-search">
+          <div class="card">
+            <h3>Search users</h3>
+            <p class="card-sub">Find people and send friend requests.</p>
+            <div class="field-group">
+              <input id="searchInput" class="input-field" type="text" placeholder="Search by name or login…">
+            </div>
+            <div id="searchResults" class="scroll-area"></div>
+          </div>
+        </section>
+
+        <!-- PROFILE SECTION -->
+        <section class="app-section" id="section-profile">
+          <div class="card">
+            <h3>Your profile</h3>
+            <p class="card-sub">Overview of your account – inspired by Instagram profile layout.</p>
+            <div id="profileContent"></div>
+          </div>
+        </section>
+
+        <!-- OTHER USER PROFILE -->
+        <section class="app-section" id="section-other-profile">
+          <div class="card">
+            <h3>User profile</h3>
+            <p class="card-sub">Viewing another user</p>
+            <div id="otherProfileContent"></div>
+          </div>
+        </section>
+
+
+        <!-- EDIT PROFILE SECTION -->
+        <section class="app-section" id="section-edit-profile">
+          <div class="card">
+            <h3>Edit profile</h3>
+            <p class="card-sub">Update your username, login ID or password.</p>
+            <form id="editProfileForm">
+              <div class="field-group">
+                <label class="field-label">Username</label>
+                <input id="editUsername" class="input-field" type="text">
+              </div>
+              <div class="field-group">
+                <label class="field-label">Login ID</label>
+                <input id="editLogin" class="input-field" type="text">
+              </div>
+              <div class="field-group">
+                <label class="field-label">New password (optional)</label>
+                <input id="editPassword" class="input-field" type="password" placeholder="Leave blank to keep existing">
+              </div>
+              <button type="submit" class="primary-btn">Save changes</button>
+            </form>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    function getUserIdFromQuery() {
+      const params = new URLSearchParams(window.location.search);
+      return Number(params.get('userId'));
+    }
+    const userId = getUserIdFromQuery();
+
+    const sectionButtons = document.querySelectorAll('.nav-item[data-section]');
+    const sections = document.querySelectorAll('.app-section');
+
+    sectionButtons.forEach(btn => {
+      btn.addEventListener('click', () => {
+        const s = btn.getAttribute('data-section');
+        sectionButtons.forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        sections.forEach(sec => {
+          sec.classList.toggle('active', sec.id === 'section-' + s);
+        });
+        if (s === 'notifications') loadNotifications();
+        if (s === 'search') runSearch();
+        if (s === 'profile') loadProfile();
+        if (s === 'edit-profile') preloadEditProfile();
+      });
+    });
+
+    document.getElementById('messagesNav').onclick = () => {
+      window.location.href = `chat.html?userId=${userId}`;
+    };
+
+    /* ------------ DASHBOARD DATA RENDERING ------------ */
+
+    async function loadDashboard() {
+      const res = await fetch(`/api/home?userId=${userId}`);
+      const data = await res.json();
+      if (data.error) {
+        alert(data.error);
+        return;
+      }
+
+      document.getElementById('welcomeChip').innerText =
+        `${data.user.username} · ${data.total_members} members`;
+
+      renderFriends(data.friends);
+      renderSuggestions(data.suggestions);
+      renderMembers(data.members);
+      renderUserSnapshot(data.user);
+      renderGroupStats(data.group_stats);
+    }
+
+    function renderFriends(list) {
+      const container = document.getElementById('friends');
+      container.innerHTML = '';
+      if (!list.length) {
+        container.innerHTML = '<span class="user-meta">No friends yet.</span>';
+        return;
+      }
+      list.forEach(f => {
+        const div = document.createElement('div');
+        div.className = 'user-row';
+        const head = document.createElement('div');
+        head.className = 'user-row-head';
+
+        const left = document.createElement('div');
+        left.innerHTML =
+          `<div class="user-name">${f.username}</div>` +
+          `<div class="user-meta">ID: ${f.id}</div>`;
+
+        const tag = document.createElement('div');
+        tag.className = 'tag-pill';
+        tag.textContent = `${f.mutual_friends.length} mutual`;
+
+        head.appendChild(left);
+        head.appendChild(tag);
+
+        const small = document.createElement('small');
+        const mutualNames = f.mutual_friends.map(m => m.username).join(', ');
+        small.textContent = mutualNames
+          ? `Mutual: ${mutualNames}`
+          : 'No mutual friends yet.';
+
+        const btn = document.createElement('button');
+        btn.className = 'btn-sm secondary';
+        btn.textContent = 'Remove friend';
+        btn.onclick = () => removeFriend(f.id);
+
+        div.appendChild(head);
+        div.appendChild(small);
+        div.appendChild(btn);
+        container.appendChild(div);
+      });
+    }
+
+    function renderSuggestions(list) {
+      const container = document.getElementById('suggestions');
+      container.innerHTML = '';
+      if (!list.length) {
+        container.innerHTML = '<span class="user-meta">No suggestions right now.</span>';
+        return;
+      }
+      list.forEach(s => {
+        const div = document.createElement('div');
+        div.className = 'user-row';
+
+        const head = document.createElement('div');
+        head.className = 'user-row-head';
+        const left = document.createElement('div');
+        left.innerHTML =
+          `<div class="user-name">${s.username}</div>` +
+          `<div class="user-meta">ID: ${s.id} · ${s.mutual_count} mutual</div>`;
+        head.appendChild(left);
+        div.appendChild(head);
+
+        const btn = document.createElement('button');
+        btn.className = 'btn-sm';
+        btn.textContent = 'Add friend';
+        btn.onclick = () => addFriend(s.id, btn);
+
+
+        div.appendChild(btn);
+        container.appendChild(div);
+      });
+    }
+
+    function renderMembers(list) {
+  const container = document.getElementById('members');
+  container.innerHTML = '';
+
+  list.forEach(m => {
+    if (m.id === userId) return;
+
+    const div = document.createElement('div');
+    div.className = 'user-row';
+
+    // ✅ clicking row opens profile
+    div.onclick = () => {
+      console.log('Clicked user:', m.id);
+      openOtherProfile(m.id);
+    };
+
+    div.innerHTML = `
+      <div class="user-main">
+        <div class="user-name">${m.username || '(no username yet)'}</div>
+        <div class="user-meta">
+          ID: ${m.id}${m.mutual_count ? ' · ' + m.mutual_count + ' mutual' : ''}
+        </div>
+      </div>
+      <div class="user-actions">
+        <span class="tag-pill">${m.is_friend ? 'Friend' : 'Not friend'}</span>
+        ${m.is_friend ? '' : `
+          <button
+            class="btn-sm ${m.request_sent ? 'request-sent' : ''}"
+            data-state="${m.request_sent ? 'sent' : ''}">
+            ${m.request_sent ? 'Request sent' : 'Add friend'}
+          </button>
+        `}
+      </div>
+    `;
+
+    // ✅ stop button click from triggering row click
+    const btn = div.querySelector('button.btn-sm');
+    if (btn) {
+      btn.onclick = (e) => {
+        e.stopPropagation();
+        addFriend(m.id, btn);
+      };
+    }
+
+    container.appendChild(div);
+  });
+}
+
+
+    /* ------- PROFILE SNAPSHOT VISUAL (dashboard card) ------- */
+
+    function renderUserSnapshot(user) {
+      const container = document.getElementById('userSnapshot');
+      const friendsCount = user.friendsCount || 0;
+
+      container.innerHTML = `
+        <div class="snapshot-grid">
+          <div class="snapshot-card">
+            <div class="snapshot-title">Identity</div>
+            <div class="snapshot-value-main">${user.username || '(no username)'}</div>
+            <div class="snapshot-meta">Login: ${user.login}</div>
+            <div class="snapshot-chips">
+              <span class="snapshot-chip">ID #${user.id}</span>
+              <span class="snapshot-chip">${friendsCount} friend${friendsCount === 1 ? '' : 's'}</span>
+            </div>
+          </div>
+
+          <div class="snapshot-card">
+            <div class="snapshot-title">Connection orbit</div>
+            <div class="network-orbit">
+              <div class="orbit-ring">
+                <div class="orbit-dot"></div>
+              </div>
+              <div class="orbit-label">
+                You sit at the center of your DSU component with
+                <strong>${friendsCount}</strong> direct link${friendsCount === 1 ? '' : 's'}.
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderGroupStats(stats) {
+      const container = document.getElementById('groupStatsViz');
+      container.innerHTML = `
+        <div class="snapshot-card">
+          <div class="snapshot-title">Component overview</div>
+          <div class="group-ribbon-stack">
+            <div class="group-ribbon">
+              <span class="group-ribbon-label">Total members in network</span>
+              <span class="group-ribbon-badge">${stats.total_members}</span>
+            </div>
+            <div class="group-ribbon">
+              <span class="group-ribbon-label">Separate DSU components</span>
+              <span class="group-ribbon-badge">${stats.total_components}</span>
+            </div>
+            <div class="group-ribbon">
+              <span class="group-ribbon-label">Largest group size</span>
+              <span class="group-ribbon-badge">${stats.largest_group_size}</span>
+            </div>
+            <div class="group-ribbon">
+              <span class="group-ribbon-label">Your component size</span>
+              <span class="group-ribbon-badge">${stats.my_component_size}</span>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    /* ------------ NOTIFICATIONS, SEARCH, PROFILE ------------ */
+
+    async function loadNotifications() {
+      const res = await fetch(`/api/notifications?userId=${userId}`);
+      const data = await res.json();
+      const notifDiv = document.getElementById('notifications');
+      notifDiv.innerHTML = '';
+
+      if (!data.success || !data.requests.length) {
+        notifDiv.innerHTML = '<span class="user-meta">No new notifications.</span>';
+        return;
+      }
+
+      data.requests.forEach(r => {
+        const div = document.createElement('div');
+        div.className = 'user-row';
+
+        const head = document.createElement('div');
+        head.className = 'user-row-head';
+        head.innerHTML =
+          `<div class="user-name">${r.fromUsername}</div>` +
+          `<div class="user-meta">ID: ${r.fromId}</div>`;
+
+        const actionRow = document.createElement('div');
+        actionRow.style.display = 'flex';
+        actionRow.style.gap = '6px';
+        actionRow.style.marginTop = '6px';
+
+        const acceptBtn = document.createElement('button');
+        acceptBtn.className = 'btn-sm';
+        acceptBtn.textContent = 'Accept';
+        acceptBtn.onclick = () => respondRequest(r.fromId, true);
+
+        const rejectBtn = document.createElement('button');
+        rejectBtn.className = 'btn-sm secondary';
+        rejectBtn.textContent = 'Reject';
+        rejectBtn.onclick = () => respondRequest(r.fromId, false);
+
+        actionRow.appendChild(acceptBtn);
+        actionRow.appendChild(rejectBtn);
+
+        div.appendChild(head);
+        div.appendChild(actionRow);
+        notifDiv.appendChild(div);
+      });
+    }
+
+    async function addFriend(toId, btn) {
+      if (!btn) return;
+
+      // CANCEL REQUEST
+      if (btn.dataset.state === 'sent') {
+        btn.textContent = 'Cancelling...';
+
+        await fetch('/api/cancel-request', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ fromId: userId, toId })
+        });
+
+        btn.textContent = 'Add friend';
+        btn.dataset.state = '';
+        btn.classList.remove('request-sent');
+        return;
+      }
+
+      // SEND REQUEST
+      btn.textContent = 'Request sent';
+      btn.dataset.state = 'sent';
+      btn.classList.add('request-sent');
+    
+      const res = await fetch('/api/add-friend', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ fromId: userId, toId })
+      });
+
+      const data = await res.json();
+
+      if (!data.success) {
+        btn.textContent = 'Add friend';
+        btn.dataset.state = '';
+        btn.classList.remove('request-sent');
+      }
+
+      loadNotifications();
+    }
+
+
+
+    async function removeFriend(friendId) {
+      const res = await fetch('/api/remove-friend', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ userId, friendId })
+      });
+      const data = await res.json();
+      alert(data.message || 'Done');
+      loadDashboard();
+    }
+
+    async function respondRequest(fromId, accept) {
+      const res = await fetch('/api/respond-request', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ userId, fromId, accept })
+      });
+      const data = await res.json();
+      alert(data.message || 'Done');
+      loadDashboard();
+      loadNotifications();
+    }
+
+    async function runSearch() {
+      const q = document.getElementById('searchInput').value || '';
+      const res = await fetch(`/api/search?userId=${userId}&q=${encodeURIComponent(q)}`);
+      const data = await res.json();
+      const container = document.getElementById('searchResults');
+      container.innerHTML = '';
+      if (!data.success || !data.results.length) {
+        container.innerHTML = '<span class="user-meta">No results.</span>';
+        return;
+      }
+      data.results.forEach(u => {
+        const div = document.createElement('div');
+        div.className = 'user-row';
+        div.onclick = () => openOtherProfile(u.id);
+        const head = document.createElement('div');
+        head.className = 'user-row-head';
+        const left = document.createElement('div');
+        left.innerHTML =
+          `<div class="user-name">${u.username}</div>` +
+          `<div class="user-meta">ID: ${u.id} · ${u.mutual_count} mutual</div>`;
+        head.appendChild(left);
+        div.appendChild(head);
+
+        if (!u.is_friend) {
+          const btn = document.createElement('button');
+          btn.className = 'btn-sm';
+          btn.textContent = 'Add friend';
+
+          btn.onclick = (e) => {
+            e.stopPropagation(); // ✅ critical
+            addFriend(u.id, btn);
+          };
+
+          div.appendChild(btn);
+        }
+        else {
+          const small = document.createElement('small');
+          small.textContent = 'Already your friend';
+          div.appendChild(small);
+        }
+        container.appendChild(div);
+      });
+    }
+
+    document.getElementById('searchInput').addEventListener('input', () => {
+      runSearch();
+    });
+
+    async function loadProfile() {
+      const res = await fetch(`/api/profile?userId=${userId}`);
+      const data = await res.json();
+      const container = document.getElementById('profileContent');
+      container.innerHTML = '';
+      if (data.error) {
+        container.innerHTML = `<span class="user-meta">${data.error}</span>`;
+        return;
+      }
+      const u = data.user;
+      const stats = data.stats;
+
+      const initial = (u.username || u.login || '?')[0].toUpperCase();
+
+      const layout = document.createElement('div');
+      layout.className = 'profile-layout';
+
+      layout.innerHTML = `
+        <div class="profile-header">
+          <div class="profile-avatar">${initial}</div>
+          <div class="profile-main-text">
+            <div class="profile-username">${u.username || '(no username)'}</div>
+            <div class="profile-login">${u.login}</div>
+            <div class="profile-secondary">
+              Joined: ${u.createdAt ? new Date(u.createdAt).toLocaleDateString() : '—'}
+            </div>
+          </div>
+          <div class="profile-actions">
+            <button class="profile-btn" onclick="document.querySelector('[data-section=edit-profile]').click()">Edit profile</button>
+            <button class="profile-btn" onclick="document.querySelector('#messagesNav').click()">Messages</button>
+          </div>
+        </div>
+
+        <div class="profile-stats-row">
+          <div class="stat-pill">Followers<br><strong>${stats.followers}</strong></div>
+          <div class="stat-pill">Following<br><strong>${stats.following}</strong></div>
+          <div class="stat-pill">Friends<br><strong>${stats.friends}</strong></div>
+        </div>
+
+        <div class="profile-secondary">
+          Your DSU-based social graph groups you into components; friends are your direct edges,
+          while followers/following behave similar to Instagram connections.
+        </div>
+
+        <div class="profile-secondary" style="margin-top:10px;">Recent connections</div>
+        <div class="profile-connections" id="profileConnections"></div>
+      `;
+
+      container.appendChild(layout);
+
+      // Optional recent connections using home members if available later
+      // For now we'll just show a placeholder chip if no extra data.
+      const con = document.getElementById('profileConnections');
+      if (stats.friends === 0) {
+        con.innerHTML = '<span class="connection-chip">No friends yet. Start exploring from Dashboard.</span>';
+      } else {
+        con.innerHTML = '<span class="connection-chip">Friends connected: ' + stats.friends + '</span>';
+      }
+    }
+
+    async function openOtherProfile(profileId) {
+  const res = await fetch(
+    `/api/profile/other?viewerId=${userId}&profileId=${profileId}`
+  );
+
+  const data = await res.json();
+
+  const container = document.getElementById('otherProfileContent');
+  container.innerHTML = '';
+
+  if (data.error) {
+    container.innerHTML = `<span class="user-meta">${data.error}</span>`;
+    return;
+  }
+
+  const u = data.user;
+  const mutual = data.mutual_friends;
+
+  container.innerHTML = `
+  <button class="profile-btn" id="backToDashboard">
+    ← Back
+  </button>
+
+  <div class="profile-header" style="margin-top:12px;">
+    <div class="profile-avatar">
+      ${(u.username || '?')[0].toUpperCase()}
+    </div>
+    <div class="profile-main-text">
+      <div class="profile-username">${u.username}</div>
+      <div class="profile-login">${u.login}</div>
+    </div>
+  </div>
+
+  <div class="profile-secondary" style="margin-top:12px;">
+    Mutual friends (${mutual.length})
+  </div>
+
+  <div class="profile-connections">
+    ${
+      mutual.length
+        ? mutual.map(m =>
+            `<span class="connection-chip">${m.username}</span>`
+          ).join('')
+        : '<span class="connection-chip">No mutual friends</span>'
+    }
+  </div>
+`;
+
+document.getElementById('backToDashboard').onclick = () => {
+  // hide other profile
+  document.getElementById('section-other-profile').classList.remove('active');
+
+  // show dashboard
+  document.getElementById('section-dashboard').classList.add('active');
+
+  // update sidebar highlight
+  document.querySelectorAll('.nav-item').forEach(b =>
+    b.classList.remove('active')
+  );
+  document.querySelector('[data-section="dashboard"]').classList.add('active');
+};
+
+
+  // switch section
+  document.querySelectorAll('.app-section').forEach(sec =>
+    sec.classList.remove('active')
+  );
+  document.getElementById('section-other-profile').classList.add('active');
+}
+
+
+
+    async function preloadEditProfile() {
+      const res = await fetch(`/api/profile?userId=${userId}`);
+      const data = await res.json();
+      if (data.error) return;
+      document.getElementById('editUsername').value = data.user.username || '';
+      document.getElementById('editLogin').value = data.user.login || '';
+    }
+
+    document.getElementById('editProfileForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const username = document.getElementById('editUsername').value;
+      const login = document.getElementById('editLogin').value;
+      const password = document.getElementById('editPassword').value;
+
+      const res = await fetch('/api/profile/edit', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ userId, username, login, password })
+      });
+      const data = await res.json();
+      alert(data.message || 'Updated');
+      document.getElementById('editPassword').value = '';
+      loadDashboard();
+      loadProfile();
+    });
+
+    /* init */
+    loadDashboard();
+  </script>
+</body>
+</html>

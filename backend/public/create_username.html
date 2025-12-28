@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Create Username – LinkSphere</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="page-shell">
+    <div class="auth-layout">
+
+      <aside class="auth-visual">
+        <div>
+          <div class="brand-badge">
+            <span class="brand-dot"></span>
+            <span>LinkSphere</span>
+          </div>
+          <div class="auth-quote">
+            <h1>Pick a name<br>for your network.</h1>
+            <p>
+              “Usernames are tiny billboards in the social graph.<br>
+              Choose one that feels like you.”
+            </p>
+            <small>You can always change it later from Edit Profile.</small>
+          </div>
+        </div>
+      </aside>
+
+      <main class="auth-main">
+        <header class="auth-header">
+          <div><small>Almost done 🎉</small></div>
+          <button class="secondary-link" onclick="window.location.href='login.html'">
+            Back to login
+          </button>
+        </header>
+
+        <section class="auth-card">
+          <h2>Create your username</h2>
+          <p class="auth-subtitle">
+            This username will be visible to others in friend lists, mutual friends, and group statistics.
+          </p>
+
+          <form id="usernameForm">
+            <div class="field-group">
+              <label class="field-label">Username</label>
+              <input id="username" class="input-field" type="text" placeholder="@your_handle" required>
+            </div>
+
+            <div class="btn-row">
+              <button type="submit" class="primary-btn">Save & continue ➜</button>
+            </div>
+          </form>
+        </section>
+      </main>
+
+    </div>
+  </div>
+
+  <script>
+    function getUserIdFromQuery() {
+      const params = new URLSearchParams(window.location.search);
+      return params.get('userId');
+    }
+    const userId = getUserIdFromQuery();
+
+    document.getElementById('usernameForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const username = document.getElementById('username').value;
+
+      const res = await fetch('/api/set-username', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ userId: Number(userId), username })
+      });
+      const data = await res.json();
+      alert(data.message || JSON.stringify(data));
+      if (data.success) {
+        window.location.href = `home.html?userId=${userId}`;
+      }
+    });
+  </script>
+</body>
+</html>

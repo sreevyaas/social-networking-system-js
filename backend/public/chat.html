@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Messages – LinkSphere</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="sidebar-brand">
+        <span class="brand-dot"></span>
+        <span class="sidebar-brand-title">LinkSphere</span>
+      </div>
+
+      <nav class="sidebar-nav">
+        <button class="nav-item" id="dashNav">
+          <span class="icon"></span><span>Dashboard</span>
+        </button>
+        <button class="nav-item active">
+          <span class="icon"></span><span>Messages</span>
+        </button>
+        <button class="nav-item" id="notifNav">
+          <span class="icon"></span><span>Notifications</span>
+        </button>
+        <button class="nav-item" id="searchNav">
+          <span class="icon"></span><span>Search</span>
+        </button>
+        <button class="nav-item" id="profileNav">
+          <span class="icon"></span><span>Your Profile</span>
+        </button>
+        <button class="nav-item" id="editProfileNav">
+          <span class="icon"></span><span>Edit Profile</span>
+        </button>
+        <button class="nav-item" onclick="window.location.href='login.html'">
+          <span class="icon"></span><span>Logout</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        © LinkSphere • Demo project
+      </div>
+    </aside>
+
+    <main class="app-main">
+      <header class="topbar">
+        <div class="topbar-title">
+          <span class="brand-dot"></span>
+          <span>Messages</span>
+          <div class="chip" id="chatUserChip">Loading…</div>
+        </div>
+        <div class="chip" id="activePeerChip">Select a conversation</div>
+      </header>
+
+      <div class="chat-layout">
+        <section class="chat-list-card">
+          <h3>Chats</h3>
+          <p class="card-sub">Your friends. Click to open a conversation.</p>
+          <div id="chatFriendsList" class="scroll-area"></div>
+        </section>
+
+        <section class="chat-main-card">
+          <div class="chat-header-row">
+            <div>
+              <h3 id="activePeerName">No conversation selected</h3>
+              <p class="card-sub">Choose a friend from the left to start chatting.</p>
+            </div>
+          </div>
+
+          <div id="chatWindow" class="chat-window"></div>
+
+          <div class="chat-input-row">
+            <input id="chatMessageInput" class="input-field" type="text" placeholder="Type a message…" disabled>
+            <button id="sendMessageBtn" class="primary-btn" disabled>Send ➜</button>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="chat.js"></script>
+</body>
+</html>
